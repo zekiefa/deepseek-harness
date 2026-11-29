@@ -1,12 +1,27 @@
 /** Declarative preset configuration and YAML validation. */
 import type { EntryOptions, JsExpr } from '@deepseek-ai/cordis-plugin-loader'
 
+/** Help copy a preset declares for its own reader dialog.
+ *
+ * Shipped presets resolve this copy from the locale dictionaries; a preset that
+ * authors its own metadata carries the text verbatim, in its own language.
+ */
+export interface PresetGuideText {
+  /** One sentence shown under the reader title. */
+  readonly intro: string
+  /** Markdown body of the "Mode details" page. */
+  readonly explanation: string
+  /** Markdown body of the "How to use" page; `###` sections read as examples. */
+  readonly usage: string
+}
+
 /** Identity, display fields and child Cordis plugins of one preset. */
 export interface PresetDefinition {
   readonly id: string
   readonly name?: string
   readonly description?: string
   readonly order?: number
+  readonly guide?: PresetGuideText
   readonly plugins: readonly (Omit<EntryOptions, 'id' | 'disabled'> & { id?: string; disabled?: EntryOptions['disabled'] | JsExpr })[]
 }
 

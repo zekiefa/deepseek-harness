@@ -1,5 +1,6 @@
 /** Client-safe payloads and event declarations owned by the agent-preset domain. */
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { PresetGuideText } from './definition.ts'
 
 /** Dictionary keys carrying one shipped preset's display copy. */
 export type BuiltInPresetCopyKey =
@@ -38,6 +39,8 @@ export interface AgentPresetRow {
   readonly name?: string
   /** One sentence on what this preset is for. */
   readonly description?: string
+  /** Help copy this preset declares for its own reader dialog. */
+  readonly guide?: PresetGuideText
   /** Why this preset cannot compose a session; absent when it can. */
   readonly broken?: string
 }

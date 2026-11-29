@@ -16,6 +16,18 @@ interface PresetGuide {
   usage: AgentPresetSettingsKey
 }
 
+/** Help copy resolved for rendering, whatever its source. */
+export interface ResolvedPresetGuide {
+  /** Reader title. */
+  title: string
+  /** One sentence under the title. */
+  intro: string
+  /** Body of the "Mode details" page. */
+  explanation: string
+  /** Body of the "How to use" page. */
+  usage: string
+}
+
 const guides = new Map<string, PresetGuide>([
   ['standard', { name: 'presetStandardName', intro: 'guideStandardIntro', explanation: 'guideStandardExplanation', usage: 'guideStandardUsage' }],
   ['ptc', { name: 'presetPtcName', intro: 'guidePtcIntro', explanation: 'guidePtcExplanation', usage: 'guidePtcUsage' }],
@@ -31,6 +43,33 @@ const guides = new Map<string, PresetGuide>([
  */
 export function presetGuide(id: string, trust: string): PresetGuide | undefined {
   return trust === 'system' ? guides.get(id) : undefined
+}
+
+/**
+ * Resolve the help dialog copy for one roster row.
+ * @param row - roster row; a declaration may carry its own help copy.
+ * @param builtIn - whether the row is a shipped preset resolved through locale keys.
+ * @param t - active locale lookup covering the shipped copy keys.
+ * @param fallbackTitle - title used when the declaration publishes no name.
+ * @returns resolved copy, or undefined when the row offers no help.
+ */
+export function resolvePresetGuide(
+  row: {
+    readonly id: string
+    readonly name?: string
+    readonly guide?: { readonly intro: string; readonly explanation: string; readonly usage: string }
+  },
+  builtIn: boolean,
+  t: TranslateNS<'settings.agentPreset'>,
+  fallbackTitle: string,
+): ResolvedPresetGuide | undefined {
+  const keys = presetGuide(row.id, builtIn ? 'system' : 'user')
+  if (keys !== undefined) {
+    return { title: t(keys.name), intro: t(keys.intro), explanation: t(keys.explanation), usage: t(keys.usage) }
+  }
+  const declared = row.guide
+  if (declared === undefined) return undefined
+  return { title: row.name ?? fallbackTitle, intro: declared.intro, explanation: declared.explanation, usage: declared.usage }
 }
 
 /** Keep keyboard focus inside a preset reader while Tab moves through its controls.
@@ -81,11 +120,11 @@ function GuideUsage({ text, t }: {
 
 /**
  * Open read-only help without changing the selected preset.
- * @param props - localized guide, initial page, and close callback.
+ * @param props - resolved guide, initial page, and close callback.
  * @returns the modal reader with independent scroll positions for each page.
  */
 export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
-  guide: PresetGuide
+  guide: ResolvedPresetGuide
   initialPage: PresetGuidePage
   t: TranslateNS<'settings.agentPreset'>
   onClose: () => void
@@ -109,16 +148,16 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
   }
 
   return (
-    <Modal open headless onClose={onClose} title={t(guide.name)} className={css.guideDialog as string}>
+    <Modal open headless onClose={onClose} title={guide.title} className={css.guideDialog as string}>
       <div ref={content} className={css.guideLayout} role="presentation" onKeyDownCapture={onKeyDown}>
         <div className={css.guideHeader}>
           <div className={css.guideTitleRow}>
-            <h2 className={css.guideTitle}>{t(guide.name)}</h2>
+            <h2 className={css.guideTitle}>{guide.title}</h2>
             <Button variant="ghost" className={css.guideClose} aria-label={t('close')} onClick={onClose}>
               <IconCloseOutlineRegular size={18} />
             </Button>
           </div>
-          <p className={css.guideIntro}>{t(guide.intro)}</p>
+          <p className={css.guideIntro}>{guide.intro}</p>
         </div>
         <SegmentedTabs<PresetGuidePage>
           className={css.guideTabs}
@@ -142,10 +181,10 @@ export function PresetGuideDialog({ guide, initialPage, t, onClose }: {
             tabIndex={0}
           >
             {section === 'usage'
-              ? <GuideUsage text={t(guide.usage)} t={t} />
+              ? <GuideUsage text={guide.usage} t={t} />
               : (
                 <MarkdownText
-                  text={t(guide.explanation)}
+                  text={guide.explanation}
                   labels={{
                     code: { copyLabel: t('guideCopy'), copiedLabel: t('guideCopied'), toolbarLabels: { codeLabel: t('codeBlock.title'), wrapLabel: t('codeBlock.wrap'), unwrapLabel: t('codeBlock.unwrap') } },
                     footnotes: t('guideFootnotes'),

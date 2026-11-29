@@ -18,6 +18,13 @@ export default class AgentPreset {
     name: z.string(),
     description: z.string(),
     order: z.number(),
+    // Detached from the locale dictionaries so a preset that authors its own
+    // metadata can also supply the copy its reader dialog shows.
+    guide: z.object({
+      intro: z.string().required(),
+      explanation: z.string().required(),
+      usage: z.string().required(),
+    }),
     // Cordis owns individual plugin schemas; the registry validates entry structure.
     plugins: z.array(z.any()).required(),
   }) as z<Config>

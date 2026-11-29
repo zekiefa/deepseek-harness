@@ -208,6 +208,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
         ...(record.config.name === undefined ? {} : { name: record.config.name }),
         ...(record.config.description === undefined ? {} : { description: record.config.description }),
         ...(record.config.order === undefined ? {} : { order: record.config.order }),
+        ...(record.config.guide === undefined ? {} : { guide: record.config.guide }),
         ...(broken === undefined ? {} : { broken }),
       }
     }))

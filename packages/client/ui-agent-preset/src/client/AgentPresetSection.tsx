@@ -9,7 +9,7 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-cli
 import type { AgentPresetSectionState } from './section-store.ts'
 import { isBuiltInPreset, presetDisplayText } from './locales.ts'
 import { requiresCodingTools } from './settings-store.ts'
-import { PresetGuideDialog, presetGuide, trapPresetReaderTab, type PresetGuidePage } from './PresetGuideDialog.tsx'
+import { PresetGuideDialog, resolvePresetGuide, trapPresetReaderTab, type PresetGuidePage, type ResolvedPresetGuide } from './PresetGuideDialog.tsx'
 import css from './AgentPresetSection.module.css'
 
 /** Settings actions and their shared controller state. */
@@ -68,7 +68,7 @@ export function AgentPresetSection({
   const state = useAgentPresetSection(value => value)
   const developerTools = useDeveloperTools(enabled => enabled)
   const [guide, setGuide] = useState<{
-    content: NonNullable<ReturnType<typeof presetGuide>>
+    content: ResolvedPresetGuide
     page: PresetGuidePage
   } | null>(null)
   const viewTrigger = useRef<HTMLButtonElement | null>(null)
@@ -114,7 +114,7 @@ export function AgentPresetSection({
         {rows.length === 0 ? null : <ul className={css.cards}>
           {rows.map((row) => {
             const display = presetDisplayText(row, t)
-            const help = presetGuide(row.id, builtIn ? 'system' : 'user')
+            const help = resolvePresetGuide(row, builtIn, t, display.name)
             const selectionAction = row.broken !== undefined ? t('brokenBadge')
               : t(row.isDefault ? 'inUse' : 'setDefault')
             return <li key={row.id} data-agent-preset-id={row.id} className={[
